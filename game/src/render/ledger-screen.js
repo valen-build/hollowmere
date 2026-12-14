@@ -1,8 +1,8 @@
 // The end-of-day ledger: every fish of the day with its time, weight, length and price, the fish
 // that got away, the market's sums (sales, bait, net) and the purse, the day's best fish, and the
 // almanac's forecast for tomorrow.
-import { BRASS, CREAM, INK, INK_SOFT, VIEW_H, VIEW_W } from '../config.js';
-import { formatClock } from '../world/clock.js';
+import { BRASS, CREAM, DAY_END, DAY_START, INK, INK_SOFT, LANTERN_END, VIEW_H, VIEW_W } from '../config.js';
+import { PHASE_NAMES, formatClock, phaseOf } from '../world/clock.js';
 import { speciesById } from '../world/species.js';
 import { spotById } from '../world/spots.js';
 import { drawFish } from './fish-art.js';
@@ -15,6 +15,58 @@ function iconFor(weather) {
   if (weather.fog > 0) return 'mist';
   if (weather.cloud > 0.8) return 'cloud';
   return 'sun';
+}
+
+const PHASE_TINTS = { dawn: '#e9b48a', morning: '#a9d3e8', midday: '#8cc4e6', afternoon: '#b7cfdc', dusk: '#e59a6e', night: '#3d4a72' };
+
+/**
+ * The day on the water: the hours from first light to dark as bands of their phase, each fish a
+ * mark at the hour it was landed, larger for the dearer ones. Shows at a glance when the fish came.
+ */
+function drawDayStrip(ctx, log, x, y, w) {
+  const last = log.entries.reduce((most, entry) => Math.max(most, entry.minutes), 0);
+  const end = Math.min(LANTERN_END, Math.max(DAY_END, last + 20));
+  const at = (minutes) => x + ((minutes - DAY_START) / (end - DAY_START)) * w;
+  text(ctx, 'The day on the water', x, y, { size: 14, weight: 'bold', color: INK_SOFT });
+  const by = y + 34;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, by, w, 14, 7);
+  ctx.clip();
+  for (let m = DAY_START; m < end; m += 5) {
+    ctx.fillStyle = PHASE_TINTS[phaseOf(m)];
+    ctx.fillRect(at(m), by, at(m + 5) - at(m) + 0.5, 14);
+  }
+  ctx.restore();
+  let previous = null;
+  for (let m = DAY_START; m < end; m += 5) {
+    const phase = phaseOf(m);
+    if (phase !== previous) {
+      const width = at(Math.min(end, nextPhaseStart(m))) - at(m);
+      if (width > 52) text(ctx, PHASE_NAMES[phase], at(m) + 4, by + 32, { size: 12, color: INK_SOFT });
+      previous = phase;
+    }
+  }
+  for (const entry of log.entries) {
+    const cx = at(entry.minutes);
+    const r = 3.5 + Math.min(7, entry.value / 14);
+    ctx.fillStyle = 'rgba(43,29,18,0.55)';
+    ctx.fillRect(cx - 0.75, by - 16, 1.5, 16);
+    ctx.fillStyle = entry.newSpecies ? '#2f6b3a' : '#7a4a12';
+    ctx.beginPath();
+    ctx.arc(cx, by - 16 - r, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f7ecd2';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function nextPhaseStart(minutes) {
+  const phase = phaseOf(minutes);
+  let m = minutes;
+  while (phaseOf(m) === phase && m < minutes + 1440) m += 5;
+  return m;
 }
 
 /** view: { day, log, summary, purse, forecast }. */
@@ -44,7 +96,7 @@ export function drawLedger(ctx, view, ui) {
   ctx.fillStyle = 'rgba(120,90,50,0.4)';
   ctx.fillRect(tx, ry + 9, tw, 1.5);
   ry += 40;
-  const shown = log.entries.slice(0, 11);
+  const shown = log.entries.slice(0, 9);
   for (const entry of shown) {
     const species = speciesById(entry.speciesId);
     text(ctx, formatClock(entry.minutes), tx, ry, { size: 15, color: INK_SOFT });
@@ -58,6 +110,7 @@ export function drawLedger(ctx, view, ui) {
   }
   if (log.entries.length > shown.length) text(ctx, `+ ${log.entries.length - shown.length} more`, tx + 154, ry, { size: 15, color: INK_SOFT });
   if (log.entries.length === 0) text(ctx, 'An empty creel today. Tomorrow, try the hours the almanac names.', tx, ry, { size: 18, font: 'serif', color: INK_SOFT });
+  drawDayStrip(ctx, log, tx, y + h - 140, tw);
   const lost = log.lost.filter((loss) => loss.kind !== 'spooked' && loss.kind !== 'stolen');
   if (lost.length > 0) {
     const kinds = {};
@@ -102,8 +155,8 @@ export function drawLedger(ctx, view, ui) {
   text(ctx, f.weather.note, mx + 46, fy + 54, { size: 14, color: INK_SOFT, maxWidth: 330 });
   f.tips.forEach((tip, index) => {
     const ty = fy + 86 + index * 30;
-    drawFish(ctx, tip.species, mx + 22, ty - 6, 36, 1, 0, {});
-    text(ctx, `${tip.phaseName} at ${tip.spot.name}:`, mx + 46, ty, { size: 15, weight: 'bold', color: INK });
+    drawFish(ctx, tip.species, mx + 18, ty - 6, 32, 1, 0, {});
+    text(ctx, `${tip.phaseName} at ${tip.spot.name}:`, mx + 44, ty, { size: 15, weight: 'bold', color: INK, maxWidth: 210 });
     text(ctx, tip.species.name, mx + 376, ty, { size: 15, align: 'right', color: '#2b4a6b', font: 'serif' });
   });
   button(ctx, ui, 'to-shop', 'To the tackle shop  →', x + w - 330, y + h - 70, 290, 46, 'brass', 19);

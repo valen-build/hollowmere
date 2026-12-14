@@ -45,7 +45,7 @@ export function drawDock(ctx, scene, creel) {
   ctx.fillStyle = css(shadeRgb(plank, 0.6));
   ctx.fillRect(px - 3, DOCK_TOP_Y - 96, 6, 96);
   ctx.fillRect(px - 3, DOCK_TOP_Y - 96, 22, 5);
-  const lit = sky.light < 0.6;
+  const lit = sky.light < 0.66;
   if (lit) {
     const glow = ctx.createRadialGradient(px + 16, DOCK_TOP_Y - 80, 2, px + 16, DOCK_TOP_Y - 80, 90);
     glow.addColorStop(0, 'rgba(255,200,110,0.5)');

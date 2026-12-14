@@ -30,22 +30,56 @@ export function drawAngler(ctx, scene) {
   ctx.fillStyle = '#2a2420';
   ctx.fillRect(-13, -6, 13, 6);
   ctx.fillRect(1, -6, 14, 6);
-  // Oilskin coat.
-  ctx.fillStyle = coat;
-  ctx.beginPath();
-  ctx.moveTo(-15, -38);
-  ctx.lineTo(-12, -82);
-  ctx.quadraticCurveTo(0, -90, 12, -82);
-  ctx.lineTo(16, -38);
-  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(-13, -6, 13, 1.5);
+  ctx.fillRect(1, -6, 14, 1.5);
+  // Oilskin coat, shaded away from the light, with pockets and a seam.
+  const coatPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(-15, -38);
+    ctx.lineTo(-12, -82);
+    ctx.quadraticCurveTo(0, -90, 12, -82);
+    ctx.lineTo(16, -38);
+    ctx.closePath();
+  };
+  const shade = ctx.createLinearGradient(-15, 0, 16, 0);
+  shade.addColorStop(0, coatDark);
+  shade.addColorStop(0.55, coat);
+  shade.addColorStop(1, coat);
+  ctx.fillStyle = shade;
+  coatPath();
   ctx.fill();
   ctx.fillStyle = coatDark;
   ctx.fillRect(-1, -82, 2, 44);
-  // Head and hat.
+  ctx.fillRect(-11, -56, 8, 7);
+  ctx.fillRect(4, -56, 8, 7);
+  // The low sun catches the coat's edge and the hat brim at dawn and dusk.
+  const warm = clamp(((sky.horizon[0] - sky.horizon[2]) / 255) * 1.4, 0, 0.9) * clamp(sky.light * 1.6, 0, 1);
+  if (warm > 0.05) {
+    ctx.strokeStyle = css(shadeRgb(sky.horizon, 1.15), 0.75 * warm);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, -82);
+    ctx.lineTo(16, -38);
+    ctx.stroke();
+  }
+  // A red scarf at the collar.
+  ctx.fillStyle = css(shadeRgb([178, 52, 44], dim));
+  ctx.beginPath();
+  ctx.ellipse(1, -85, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(4, -85, 4, 12);
+  // Head, a shadowed jaw, and the hat with its band.
   ctx.fillStyle = skin;
   ctx.beginPath();
   ctx.arc(1, -94, 9, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = css(shadeRgb([120, 92, 70], dim), 0.7);
+  ctx.beginPath();
+  ctx.arc(1, -93, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.fill();
+  ctx.fillStyle = css(shadeRgb([60, 40, 30], dim));
+  ctx.fillRect(6, -96, 2.4, 2.4);
   ctx.fillStyle = hat;
   ctx.beginPath();
   ctx.ellipse(1, -101, 19, 4.5, 0, 0, Math.PI * 2);
@@ -54,6 +88,15 @@ export function drawAngler(ctx, scene) {
   ctx.moveTo(-9, -101);
   ctx.quadraticCurveTo(1, -118, 11, -101);
   ctx.fill();
+  ctx.fillStyle = css(shadeRgb([52, 36, 24], dim));
+  ctx.fillRect(-8, -105, 18, 3);
+  if (warm > 0.05) {
+    ctx.strokeStyle = css(shadeRgb(sky.horizon, 1.2), 0.6 * warm);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(1, -101, 19, 4.5, 0, -0.4 * Math.PI, 0.2 * Math.PI);
+    ctx.stroke();
+  }
   ctx.restore();
   // Arms out to the rod butt.
   const rod = rodGeometry(scene);
